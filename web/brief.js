@@ -31,16 +31,17 @@ function renderKpis(kpis) {
   }).join("");
 }
 
-function renderSuppliers(s) {
-  $("suppliers").querySelector("tbody").innerHTML = s.ranking.map((r, i) => `
-    <tr class="${i === 0 ? "flag" : ""}"><td>${esc(r.name)}</td>
+function renderSuppliers(s, callFirst) {
+  $("suppliers").querySelector("tbody").innerHTML = s.ranking.map((r) => `
+    <tr class="${r.name === callFirst ? "flag" : ""}"><td>${esc(r.name)}${r.name === callFirst ? " <span class=\"hint\">call first</span>" : ""}</td>
     <td class="num">${fmt(r.onTimePct, 1)}%</td>
     <td class="num">${fmt(r.recentLatePct, 1)}%</td>
     <td class="num">${esc(r.inTransitAtRisk)}</td>
     <td class="num">${fmt(r.leadTimeMedian)} / ${fmt(r.leadTimeP90)} d</td></tr>`).join("");
   $("atrisk-count").textContent = `(${s.atRisk.length})`;
   $("atrisk").querySelector("tbody").innerHTML = s.atRisk.map((a) => `
-    <tr><td>${esc(a.supplier)}</td><td>${esc(a.items)}</td><td class="nw">${esc(a.committed)}</td><td class="nw">${esc(a.eta)}</td><td class="num">${esc(a.daysLate)}</td></tr>`).join("");
+    <tr><td>${esc(a.supplier)}</td><td>${esc(a.items)}</td><td class="nw">${esc(a.committed)}</td><td class="nw">${esc(a.eta)}</td><td class="num">${esc(a.daysLate)}</td>
+    <td>${a.issueUid ? `<button type="button" class="small" data-issue="${esc(a.issueUid)}" data-comment="Chased ${esc(a.supplier)} about shipment ${esc(a.shipmentId.slice(0, 8))}">Chased</button>` : "<span class=\"hint\">closed</span>"}</td></tr>`).join("");
 }
 
 function renderLots(lots, asOf) {
@@ -77,7 +78,7 @@ async function lookupLot(ev) {
 function renderHumidity(h) {
   const zone = h.zones?.[0];
   $("hum-summary").innerHTML = h.issue
-    ? `<div class="alert"><strong>SCO issue open:</strong> ${esc(h.issue.description)}. Damp from ${esc(h.issue.data.from)} to ${esc(h.issue.data.to)} (${esc(h.issue.data.hours)} h at or above ${esc(h.warn)}% RH). ${esc(h.issue.data.sensitiveLots)} humidity-sensitive lots in the building.${zone ? ` Walk <strong>${esc(zone.name)}</strong> first.` : ""}</div>`
+    ? `<div class="alert"><strong>SCO issue open:</strong> ${esc(h.issue.description)}. Damp from ${esc(h.issue.data.from)} to ${esc(h.issue.data.to)} (${esc(h.issue.data.hours)} h at or above ${esc(h.warn)}% RH). ${esc(h.issue.data.sensitiveLots)} humidity-sensitive lots in the building.${zone ? ` Walk <strong>${esc(zone.name)}</strong> first.` : ""} <button type="button" class="small" data-issue="${esc(h.issue.uid)}" data-comment="Dock doors and dehumidifiers checked, sensitive lots moved">Checked</button></div>`
     : `<div class="calm">Peak ${fmt(h.peak)}% RH in the next 72 hours, below the ${esc(h.warn)}% warning threshold.</div>`;
   $("hum-zones").innerHTML = h.zones?.length ? `<div class="zones">${h.zones.map((z) => `<div class="zone">${esc(z.name)}: <strong>${fmt(z.peakRH, 1)}%</strong> indoor peak</div>`).join("")}</div>` : "";
   drawChart(h);
@@ -128,7 +129,7 @@ async function load() {
   $("asof").textContent = body.asOf;
   renderDecisions(body.decisions);
   renderKpis(body.kpis);
-  renderSuppliers(body.suppliers);
+  renderSuppliers(body.suppliers, body.callFirst);
   renderLots(body.lots, body.asOf);
   renderHumidity(body.humidity);
   renderOrders(body.sales.lateOrders, body.asOf);
@@ -138,6 +139,15 @@ async function load() {
   lookupLot();
 }
 
+// "Chased" / "Checked" buttons close the SCO issue with a note of what Sam did
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button[data-issue]");
+  if (!b) return;
+  b.disabled = true;
+  const { ok } = await getJSON(`/issues/${encodeURIComponent(b.dataset.issue)}/close`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ comment: b.dataset.comment }) });
+  b.replaceWith(Object.assign(document.createElement("span"), { className: ok ? "state-ok" : "state-warning", textContent: ok ? "issue closed in SCO" : "could not close" }));
+});
 $("lot-form").addEventListener("submit", lookupLot);
 $("hum-refresh").addEventListener("click", async (ev) => {
   ev.target.disabled = true; ev.target.textContent = "Running\u2026";

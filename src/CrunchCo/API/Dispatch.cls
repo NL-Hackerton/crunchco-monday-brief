@@ -20,6 +20,7 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/kpi/:name" Method="GET" Call="KPI"/>
 <Route Url="/humidity" Method="GET" Call="Humidity"/>
 <Route Url="/humidity/refresh" Method="POST" Call="RefreshHumidity"/>
+<Route Url="/issues/:uid/close" Method="POST" Call="CloseIssue"/>
 </Routes>
 }
 
@@ -82,6 +83,19 @@ ClassMethod RefreshHumidity() As %Status
 		quit ..Reply({"error":($system.Status.GetErrorText(sc))})
 	}
 	quit ..Reply(##class(CrunchCo.Brief).Humidity())
+}
+
+/// Close an SCO issue through SCO's Issue Management API implementation,
+/// recording what Sam did. Body: {"comment": "..."}
+ClassMethod CloseIssue(uid As %String) As %Status
+{
+	set body = {}
+	try { set:$isobject(%request.Content) body = ##class(%DynamicAbstractObject).%FromJSON(%request.Content) } catch {}
+	set comment = $extract($zstrip(body.comment, "<>W"), 1, 200)
+	set:comment="" comment = "Handled from the CrunchCo Monday Morning Brief"
+	set result = ##class(SC.Core.API.KPI.IssueApiImpl).CloseIssue(uid, {"comment":(comment)}, .code)
+	set:$get(code)'="" %response.Status = code
+	quit ..Reply($select($isobject(result):result, 1:{"uid":(uid), "result":(result)}))
 }
 
 ClassMethod Reply(obj As %DynamicAbstractObject) As %Status

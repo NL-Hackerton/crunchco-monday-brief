@@ -16,6 +16,7 @@ ClassMethod Build(asOf As %String = "") As %DynamicObject
 	set brief.sales = ..Sales()
 	set brief.issues = ..OpenIssues()
 	set brief.decisions = ..Decisions(brief)
+	set brief.callFirst = $select($isobject(brief.decisions.%Get(0)):$piece($piece(brief.decisions.%Get(0).headline, "Call ", 2), " first", 1), 1:"")
 	quit brief
 }
 
@@ -29,9 +30,17 @@ ClassMethod Suppliers(asOf As %String) As %DynamicObject
 	while rs.%Next() {
 		set outcome = ##class(CrunchCo.Cube.Fn).DeliveryOutcome("SHIPPED", rs.committedTimeOfArrival, "", "", rs.estimatedTimeOfArrival)
 		continue:outcome'="InTransitLate"
-		do atRisk.%Push({"shipmentId":(rs.uid), "supplierId":(rs.supplierId), "supplier":(rs.name), "committed":($piece(rs.committedTimeOfArrival, " ")), "eta":($piece(rs.estimatedTimeOfArrival, " ")), "daysLate":(##class(CrunchCo.Cube.Fn).DaysLate(rs.committedTimeOfArrival, "", "", rs.estimatedTimeOfArrival)), "items":(..ShipmentItems(rs.uid))})
+		do atRisk.%Push({"shipmentId":(rs.uid), "supplierId":(rs.supplierId), "supplier":(rs.name), "committed":($piece(rs.committedTimeOfArrival, " ")), "eta":($piece(rs.estimatedTimeOfArrival, " ")), "daysLate":(##class(CrunchCo.Cube.Fn).DaysLate(rs.committedTimeOfArrival, "", "", rs.estimatedTimeOfArrival)), "items":(..ShipmentItems(rs.uid)), "issueUid":(..OpenIssueFor("CrunchCoInboundAtRisk", rs.uid))})
 	}
 	quit {"ranking":(ranking), "onTimeKpi":(kpi), "atRisk":(atRisk)}
+}
+
+/// uid of the open SCO issue a KPI raised for a record, or "".
+ClassMethod OpenIssueFor(kpi As %String, recordId As %String) As %String
+{
+	set uid = ""
+	&sql(SELECT TOP 1 uid INTO :uid FROM SC_Data.Issue WHERE triggerObjectId = :kpi AND impactedObjectId = :recordId AND status = 'open')
+	quit $select(SQLCODE=0:uid, 1:"")
 }
 
 ClassMethod ShipmentItems(shipmentId As %String) As %String
@@ -154,7 +163,7 @@ ClassMethod Decisions(brief As %DynamicObject) As %DynamicArray
 	set orders = brief.sales.lateOrders, short = orders.shortages.%Get(0)
 	if $isobject(short) {
 		set in = short.inbound.%Get(0)
-		do out.%Push({"area":"store orders", "headline":("Pack "_orders.packable_" of "_orders.lateOrders_" late store orders today"), "detail":(orders.blocked_" order(s) wait for "_short.itemName_" ("_short.shortQuantity_" short)."_$select($isobject(in):" Next inbound: "_in.supplier_" shipment "_$extract(in.shipmentId, 1, 8)_", ETA "_in.eta_".", 1:" No inbound shipment carries it: place a purchase order."))})
+		do out.%Push({"area":"store orders", "headline":("Pack "_orders.packable_" of "_orders.lateOrders_" late store orders today"), "detail":(orders.blocked_" order(s) wait for "_short.itemName_" ("_short.shortQuantity_" short; partial shipments are not netted, so this is conservative)."_$select($isobject(in):" Next inbound: "_in.supplier_" shipment "_$extract(in.shipmentId, 1, 8)_", ETA "_in.eta_".", 1:" No inbound shipment carries it: place a purchase order."))})
 	} elseif orders.lateOrders > 0 {
 		do out.%Push({"area":"store orders", "headline":("Pack all "_orders.lateOrders_" late store orders today"), "detail":"Shippable stock covers every component in their bills of materials."})
 	}

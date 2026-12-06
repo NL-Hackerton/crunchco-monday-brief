@@ -94,7 +94,11 @@ ClassMethod RaiseIssue(locationId As %String, result As %DynamicObject) As %Stat
 	set issue.urgency = 3
 	set issue.source = "CrunchCo.Humidity.AlertProcess"
 	set issue.issueData = data.%ToJSON()
-	set:issue.status="" issue.status = "open"
+	// a spell that was auto-closed because it left the forecast window opens again;
+	// an issue Sam closed by hand stays closed
+	if (issue.status = "") || ((issue.status = "closed") && (issue.resolutionType = "noLongerValid")) {
+		set issue.status = "open", issue.resolutionType = "", issue.resolutionNote = "", issue.closeTime = ""
+	}
 	quit issue.%Save()
 }
 
