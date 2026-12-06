@@ -44,7 +44,7 @@ if grep -q "CHECK: OK" .data/install.log; then
   cat <<EOF
 
 Done. Open:
-  Monday Morning Brief   http://localhost:52773/crunchco/
+  Monday Morning Brief   http://localhost:52773/crunchco/index.html
   Next-lot API           http://localhost:52773/crunchco/api/lots/next?item=PART003
   IRIS BI dashboard      http://localhost:52773/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=CrunchCo/Warehouse%20Monday%20Morning.dashboard
   SCO KPI API            http://localhost:52773/api/SC/scbi/v1/kpi/values/CrunchCoSupplierOnTime   (superuser / SYS)
