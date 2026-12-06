@@ -53,6 +53,11 @@ ClassMethod DaysFromAsOf(ts As %String) As %Integer
 	quit $zdateh($piece(ts, " ", 1), 3) - ..AsOfH()
 }
 
+ClassMethod Warehouse() As %String
+{
+	quit ..#WAREHOUSE
+}
+
 ClassMethod IsSensitiveFamily(family As %String) As %Boolean
 {
 	quit:family="" 0

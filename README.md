@@ -1,6 +1,6 @@
 # CrunchCo Monday Morning Brief
 
-> **TL;DR** — One screen that tells Sam, the CrunchCo warehouse manager, the three things to do on a December Monday morning: **which supplier to call**, **which lot to pack first**, and **which part of the warehouse to check before the damp weather arrives**. Built on InterSystems **Supply Chain Orchestrator** (SCO Community Edition 2026.1-1.7.3): Analytics Cubes + Business KPIs for on-time delivery, expiring stock and late store orders; an IRIS REST API that returns the next shippable lot; a weather **Data Integration** pipeline that raises SCO **issues** when humidity is high; and an IRIS BI **dashboard**. `git clone` → `./setup.sh` → open `http://localhost:52773/crunchco/index.html`. No API keys, no sudo (if your user can run Docker), about 20 seconds after the images are pulled.
+> **TL;DR** — One screen that tells Sam, the CrunchCo warehouse manager, what to do on a December Monday morning: **which supplier to call**, **which lot to pack first**, **which late store orders can ship today and which wait for a component**, and **which part of the warehouse to check before the damp weather arrives**. The data is the contest snapshot of Friday 11 December 2026. Built on InterSystems **Supply Chain Orchestrator** (SCO Community Edition 2026.1-1.7.3): Analytics Cubes + Business KPIs for on-time delivery, expiring stock and late store orders; an IRIS REST API that returns the next shippable lot; a weather **Data Integration** pipeline that raises SCO **issues** when humidity is high; and an IRIS BI **dashboard**. `git clone` → `./setup.sh` → open `http://localhost:52773/crunchco/index.html`. No API keys, no sudo (if your user can run Docker), about 20 seconds after the images are pulled.
 
 ![Monday Morning Brief](docs/brief-top.png)
 
@@ -20,7 +20,7 @@ The last lines of the setup are one check per task, for example:
 CHECK ok   dataset: 1777 supply shipments, 39 BOM rows
 CHECK ok   task1 supplier KPI: on-time 59.6% (994/1667 delivered shipments)
 CHECK ok   task2 next lot: PART003 -> 111f92ef-a269-4ef6-8e60-475015b0d418 expires 2027-01-11 14:26:00, skipped 5
-CHECK ok   task3 humidity: 216 hourly readings, peak 97% RH, 1 open humidity issue(s)
+CHECK ok   task3 humidity: 216 hourly readings, peak 97% RH (warning at 85%), 1 open humidity issue(s)
 CHECK ok   task4 dashboard: 6 KPIs, 83 open SCO issues, brief ready
 CHECK: OK
 ```
@@ -49,12 +49,14 @@ docker compose exec -T sco iris session IRIS -U SC '##class(CrunchCo.Tests.KPITe
 
 The data is the contest snapshot of **Friday 11 December 2026**, which the organizers asked us to treat as "today". Every date rule uses that day (`asOf`), and it can be changed with `do ##class(CrunchCo.Config).Set("asOf","2026-12-14")` followed by `./setup.sh`.
 
-1. **Today's three decisions.** Plain sentences at the top: *Call Prairie Crunch Snacks first* (7 of its shipments on the road are already past the committed day, 49.8% of its deliveries in the last 14 days were late), *Pack Gingerbread Cookies lot d205327a first* (the shippable lot with the least life left), *Damp spell ahead: peak 97% RH* (walk the dock doors first, 77 humidity-sensitive lots in the building).
+1. **Today's decisions.** Plain sentences at the top: *Call Harvest Hollow Nut Co. first* (its overdue shipment carries the candy canes that 15 late store orders are waiting for), *Pack Gingerbread Cookies lot d205327a first* (the shippable lot with the least life left), *Pack 78 of 93 late store orders today* (the other 15 wait for candy canes), *Damp spell ahead: peak 97% RH* (walk the dock doors first, 77 humidity-sensitive lots in the building).
 2. **Business KPIs** with SCO's own watching / warning thresholds.
 3. **Who to call.** Supplier ranking (on-time rate, recent late rate, shipments on the road that are already late, lead-time p50/p90) and the list of late inbound shipments with their items.
 4. **What to pack first.** A lot finder (item, ship date, minimum shelf life) on top of the REST API, and a pick list with the next lot per item and the quantity that can no longer ship.
 5. **Where to check.** The next 72 hours of humidity at the warehouse with the KPI thresholds, the open SCO humidity issue, indoor peaks per warehouse zone, and the humidity-sensitive lots to pack before the damp spell.
-6. **Store orders and revenue.** Late store orders by store, revenue by gift basket, open SCO issues by KPI.
+6. **Late store orders: pack now or wait?** Every late order is exploded through the bill of materials (`SC.Data.BOM`); shippable stock (lots with 21+ days of life) is allocated to the oldest commitments first; each order that cannot be completed shows the missing component and the next inbound supply shipment that carries it. Below: late orders by store, revenue by gift basket, open SCO issues by KPI.
+
+![Late store orders](docs/brief-orders.png)
 
 ![Humidity panel](docs/brief-humidity.png)
 
@@ -65,6 +67,7 @@ The data is the contest snapshot of **Friday 11 December 2026**, which the organ
 | 1. Supplier performance KPI | Analytics Cube `CrunchCoSupplierDelivery` on `SC.Data.SupplyShipment` (outcome OnTime / Late / InTransit / InTransitLate by calendar day against the committed arrival); Business KPIs `CrunchCoSupplierOnTime` (percentage, by supplier) and `CrunchCoInboundAtRisk` (issue KPI: one SCO issue per in-transit shipment whose ETA is past the committed day) | `src/CrunchCo/Cube/SupplierDelivery.cls`, `src/CrunchCo/Setup/KPIs.cls`, `src/CrunchCo/Analytics/SupplierStats.cls` (Embedded Python) | `GET /api/SC/scbi/v1/kpi/values/CrunchCoSupplierOnTime?expandDimension=supplier` |
 | 2. Next-expiring lot API | SCO inventory data (`SC.Data.ProductInventory`), IRIS REST (`%CSP.REST`), cube `CrunchCoLotExpiry` and issue KPI `CrunchCoLotsTooSoonToShip` | `src/CrunchCo/Lots.cls`, `src/CrunchCo/API/Dispatch.cls`, `src/CrunchCo/Tests/LotsTest.cls` | `GET /crunchco/api/lots/next?item=PART004&asOf=2026-12-11&minDays=21` |
 | 3. Humidity alerts | Data Integration pipeline in SCO's production `SC.Core.BP.SCDefaultProduction`: Business Service `CrunchCo.Humidity.WeatherService` (polls an Open-Meteo compatible API for the coordinates of SCO location `LOC-WARE-001`) → BPL `CrunchCo.Humidity.IngestProcess` with DTL `CrunchCo.Humidity.ReadingDTL` (upsert per site and hour) → cube `CrunchCoWarehouseHumidity` → Business KPI `CrunchCoHumidityPeak72h` → `CrunchCo.Humidity.AlertProcess` raises or refreshes an SCO issue (Issue Management) when the KPI crosses its warning threshold | `src/CrunchCo/Humidity/*`, `weather-mock/server.py` | `POST /crunchco/api/humidity/refresh`, then `GET /api/SC/scdata/v1/issues?triggerObjectId=CrunchCoHumidityPeak72h` |
+| Late store orders (all three problems together) | SCO data model: `SalesOrder`, `SalesOrderLine`, `BOM`, `ProductInventory`, `SupplyShipment(Line)`; KPI `CrunchCoLateSalesOrders` | `src/CrunchCo/Analytics/OrderBlockers.cls` (Embedded Python) | `GET /crunchco/api/brief` → `sales.lateOrders` |
 | 4. Warehouse dashboard | IRIS BI dashboard `CrunchCo/Warehouse Monday Morning` (9 pivots: supplier on-time, inbound outcome, late inbound by supplier, quantity by expiry bucket, quantity that can no longer ship, late store orders, revenue by basket, humidity by day, open SCO issues), KPIs `CrunchCoExpiringInventoryPct`, `CrunchCoLateSalesOrders`, `CrunchCoRevenueByProduct`, and the Monday Morning Brief web page | `src/CrunchCo/Setup/Dashboard.cls`, `src/CrunchCo/Brief.cls`, `web/` | links above |
 
 Rules worth knowing:
@@ -73,7 +76,8 @@ Rules worth knowing:
 - **Next lot**: quantity > 0, and the expiration day is on or after `asOf + minDays` (default 21). A lot that expires exactly on day 21 still ships (`PART004` on 2027-01-01 is that boundary case and has a unit test). Among the lots that qualify, the earliest expiration wins. The response also lists every skipped lot with its reason (`expired` or `expires within 21 days`).
 - **Late store order**: not fully shipped and its committed ship date is before `asOf`.
 - **Humidity issue**: one open SCO issue per humid spell on the warehouse `Location`, raised when the peak hourly RH in the next 72 hours reaches the KPI's warning threshold (85%; watching at 75%). Its `issueData` carries the spell, the hours above threshold, the humidity-sensitive stock (cookies, chocolate, candy canes, popcorn, pretzels) and the indoor peaks per zone.
-- **Supplier to call first**: most shipments on the road that are already late, then the worst late rate in the last 14 days.
+- **Supplier to call first**: the supplier whose inbound shipment carries the component that blocks the most late store orders; without such a blocker, the supplier with the most shipments on the road that are already late, then the worst late rate in the last 14 days.
+- **Pack now or wait**: a late order can be packed today when shippable stock covers every component of its baskets (bill of materials quantity x ordered quantity), allocating to the oldest committed ship date first. Partial shipments are not netted, so the count of packable orders is conservative.
 
 ```mermaid
 flowchart LR
@@ -103,7 +107,7 @@ flowchart LR
 | Bonus | Points | Where |
 |---|---|---|
 | Build Your Own Dataset | 3 | `weather-mock/server.py`: hourly warehouse weather with a storm scenario, and indoor humidity readings for four warehouse zones, loaded into `CrunchCo.Data.WeatherReading` and `CrunchCo.Data.ZoneReading` and used by the humidity KPI, the SCO issue and the brief |
-| Embedded Python | 3 | `src/CrunchCo/Analytics/SupplierStats.cls`: supplier lead time (median, p90), late rates and the call-first ranking; `PrepareBOM` rewrites the contest BOM file for the SCO loader |
+| Embedded Python | 3 | `src/CrunchCo/Analytics/OrderBlockers.cls`: BOM explosion of late store orders, stock allocation and the component each blocked order waits for; `src/CrunchCo/Analytics/SupplierStats.cls`: supplier lead time (median, p90), late rates and ranking; `PrepareBOM` rewrites the contest BOM file for the SCO loader |
 | Docker Container Usage | 2 | `docker-compose.yml` (SCO Community Edition 2026.1-1.7.3, Web Gateway, weather stand-in) and `setup.sh` |
 | Find a Bug in Supply Chain Orchestrator | 3 | [sco-bug-reports#33](https://github.com/intersystems-community/sco-bug-reports/issues/33) IPM cannot be installed on the SCO CE image; [sco-bug-reports#34](https://github.com/intersystems-community/sco-bug-reports/issues/34) IRIS BI pages of the SC namespace answer 403 because `/csp/sc` has analytics disabled (this app enables it during setup) |
 

@@ -105,7 +105,8 @@ ClassMethod Sales() As %DynamicObject
 {
 	set late = ##class(CrunchCo.KPI).Eval("CrunchCoLateSalesOrders", "store")
 	set revenue = ##class(CrunchCo.KPI).Eval("CrunchCoRevenueByProduct", "product")
-	quit {"lateByStore":(late.rows), "revenueByProduct":(revenue.rows)}
+	set orders = ##class(%DynamicAbstractObject).%FromJSON(##class(CrunchCo.Analytics.OrderBlockers).Compute())
+	quit {"lateByStore":(late.rows), "revenueByProduct":(revenue.rows), "lateOrders":(orders)}
 }
 
 ClassMethod OpenIssues() As %DynamicArray
@@ -123,8 +124,18 @@ ClassMethod OpenIssues() As %DynamicArray
 ClassMethod Decisions(brief As %DynamicObject) As %DynamicArray
 {
 	set out = []
-	set top = brief.suppliers.ranking.%Get(0)
-	if $isobject(top) {
+	// call first: the supplier whose shipment blocks the most late store orders,
+	// otherwise the one with the most late shipments on the road
+	set top = brief.suppliers.ranking.%Get(0), blocker = ""
+	set short = brief.sales.lateOrders.shortages.%Get(0)
+	if $isobject(short) && $isobject(short.inbound.%Get(0)) {
+		set blocker = short.inbound.%Get(0)
+		set iter = brief.suppliers.ranking.%GetIterator()
+		while iter.%GetNext(, .r) { set:r.name=blocker.supplier top = r }
+	}
+	if $isobject(blocker) {
+		do out.%Push({"area":"suppliers", "headline":("Call "_blocker.supplier_" first"), "detail":("Shipment "_$extract(blocker.shipmentId, 1, 8)_" carries "_short.itemName_" and "_brief.sales.lateOrders.blocked_" late store order(s) wait for it. Its ETA "_$select(blocker.eta]brief.asOf:"is "_blocker.eta, 1:"was "_blocker.eta_" and it has not arrived")_" (committed "_blocker.committed_"). On-time rate "_top.onTimePct_"%, late rate in the last 14 days "_top.recentLatePct_"%.")})
+	} elseif $isobject(top) {
 		set ask = "", iter = brief.suppliers.atRisk.%GetIterator()
 		while (ask = "") && iter.%GetNext(, .a) {
 			set:a.supplierId=top.supplierId ask = " Start with shipment "_$extract(a.shipmentId, 1, 8)_" ("_a.items_"), committed "_a.committed_", ETA "_a.eta_"."
@@ -139,6 +150,13 @@ ClassMethod Decisions(brief As %DynamicObject) As %DynamicArray
 	}
 	if $isobject(soonest) {
 		do out.%Push({"area":"stock", "headline":("Pack "_soonest.itemName_" lot "_$extract(soonest.lot.lotId, 1, 8)_" first"), "detail":("It is the shippable lot with the least life left ("_soonest.lot.daysLeft_" days). "_brief.lots.blockedQuantity_" units across "_brief.lots.blocked.%Size()_" items can no longer ship and need a markdown or write-off decision.")})
+	}
+	set orders = brief.sales.lateOrders, short = orders.shortages.%Get(0)
+	if $isobject(short) {
+		set in = short.inbound.%Get(0)
+		do out.%Push({"area":"store orders", "headline":("Pack "_orders.packable_" of "_orders.lateOrders_" late store orders today"), "detail":(orders.blocked_" order(s) wait for "_short.itemName_" ("_short.shortQuantity_" short)."_$select($isobject(in):" Next inbound: "_in.supplier_" shipment "_$extract(in.shipmentId, 1, 8)_", ETA "_in.eta_".", 1:" No inbound shipment carries it: place a purchase order."))})
+	} elseif orders.lateOrders > 0 {
+		do out.%Push({"area":"store orders", "headline":("Pack all "_orders.lateOrders_" late store orders today"), "detail":"Shippable stock covers every component in their bills of materials."})
 	}
 	set hum = brief.humidity
 	if $isobject(hum.issue) {

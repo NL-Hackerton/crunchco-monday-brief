@@ -17,13 +17,13 @@ h2 { font-size: 1.1rem; margin: 18px 0 10px; }
 h3 { font-size: .95rem; margin: 16px 0 6px; color: var(--muted); }
 .hint { font-weight: 400; color: var(--muted); font-size: .85rem; }
 .muted { color: var(--muted); }
-.decisions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.decisions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .decision { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--accent);
   border-radius: 10px; padding: 14px 16px; }
 .decision .area { text-transform: uppercase; letter-spacing: .06em; font-size: .75rem; color: var(--muted); }
 .decision .headline { font-size: 1.15rem; font-weight: 650; margin: 4px 0 6px; }
 .decision p { margin: 0; font-size: .92rem; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .kpi .label { font-size: .82rem; color: var(--muted); }
 .kpi .value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }

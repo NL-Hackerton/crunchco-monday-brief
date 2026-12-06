@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrunchCo &middot; Monday Morning Brief</title>
-<link rel="stylesheet" href="brief.css?v=2">
+<link rel="stylesheet" href="brief.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -21,7 +21,7 @@
 
 <main>
   <section aria-labelledby="decisions-h">
-    <h2 id="decisions-h">Today's three decisions</h2>
+    <h2 id="decisions-h">Today's decisions</h2>
     <div class="decisions" id="decisions"><p class="muted">Loading the brief&hellip;</p></div>
   </section>
 
@@ -62,7 +62,10 @@
     </section>
 
     <section class="panel" aria-labelledby="sales-h">
-      <h2 id="sales-h">4 &middot; Store orders and revenue</h2>
+      <h2 id="sales-h">4 &middot; Late store orders: pack now or wait?</h2>
+      <div id="orders-summary"></div>
+      <h3>Late orders waiting for a component <span class="hint">oldest commitment first</span></h3>
+      <div class="scroll"><table id="waiting"><thead><tr><th>Store</th><th>Committed ship</th><th>Missing</th><th>Next inbound</th></tr></thead><tbody></tbody></table></div>
       <h3>Late store orders by store</h3>
       <div id="late-stores" class="bars"></div>
       <h3>Revenue by gift basket</h3>
@@ -75,6 +78,6 @@
 <footer>
   <p>CrunchCo Monday Morning Brief &middot; open source (MIT) &middot; weather: <span id="weather-credit">offline stand-in with the Open-Meteo JSON shape</span></p>
 </footer>
-<script src="brief.js?v=2"></script>
+<script src="brief.js?v=3"></script>
 </body>
 </html>

@@ -34,10 +34,13 @@ Method TestHumidityIssueIsIdempotent()
 	do $$$AssertEquals(n, 1, "exactly one open humidity issue")
 }
 
-Method TestBriefHasThreeDecisions()
+Method TestBriefDecisions()
 {
 	set b = ##class(CrunchCo.Brief).Build()
-	do $$$AssertEquals(b.decisions.%Size(), 3)
+	do $$$AssertEquals(b.decisions.%Size(), 4, "suppliers, stock, store orders, humidity")
+	do $$$AssertEquals(b.sales.lateOrders.lateOrders, 93)
+	do $$$AssertEquals(b.sales.lateOrders.packable + b.sales.lateOrders.blocked, 93, "every late order is either packable or waiting")
+	do $$$AssertEquals(b.sales.lateOrders.shortages.%Get(0).item, "PART001", "candy canes block baskets")
 	do $$$AssertEquals(b.decisions.%Get(0).area, "suppliers")
 	do $$$AssertEquals(b.suppliers.atRisk.%Size(), 23)
 }

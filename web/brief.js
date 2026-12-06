@@ -111,6 +111,17 @@ function bars(el, rows, opts = {}) {
     <span class="num">${opts.money ? "$" : ""}${fmt(r.value)}</span></div>`).join("") || `<p class="muted">None</p>`;
 }
 
+function renderOrders(o, asOf) {
+  $("orders-summary").innerHTML = `<div class="${o.blocked ? "alert" : "calm"}"><strong>${esc(o.packable)} of ${esc(o.lateOrders)}</strong> late store orders can be packed today from shippable stock (lots with ${esc(o.minDays)}+ days of life). ${esc(o.blocked)} wait for a component.</div>`;
+  $("waiting").querySelector("tbody").innerHTML = o.waiting.map((w) => {
+    const m = w.missing.map((x) => `${esc(x.itemName)} (short ${fmt(x.short)})`).join(", ");
+    const n = w.missing[0]?.nextInbound;
+    const late = n && n.eta && n.eta < asOf ? " <span class=\"state-warning\">overdue</span>" : "";
+    return `<tr><td>${esc(w.store)}</td><td class="nw">${esc(w.committedShip)}</td><td>${m}</td>
+      <td>${n ? `${esc(n.supplier)}, ETA <span class="nw">${esc(n.eta)}</span>${late}` : "none on the road"}</td></tr>`;
+  }).join("") || `<tr><td colspan="4">None</td></tr>`;
+}
+
 async function load() {
   const { ok, body } = await getJSON("/brief");
   if (!ok) { $("decisions").innerHTML = `<p class="muted">The brief is not available (${esc(body.summary || body.error || "API error")}). Run ./setup.sh and reload.</p>`; return; }
@@ -120,6 +131,7 @@ async function load() {
   renderSuppliers(body.suppliers);
   renderLots(body.lots, body.asOf);
   renderHumidity(body.humidity);
+  renderOrders(body.sales.lateOrders, body.asOf);
   bars("late-stores", body.sales.lateByStore.sort((a, b) => b.value - a.value));
   bars("revenue", body.sales.revenueByProduct.sort((a, b) => b.value - a.value), { money: true });
   bars("issues", body.issues.map((i) => ({ label: i.label || i.kpi, value: i.open })));
