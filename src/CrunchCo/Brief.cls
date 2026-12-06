@@ -125,7 +125,11 @@ ClassMethod Decisions(brief As %DynamicObject) As %DynamicArray
 	set out = []
 	set top = brief.suppliers.ranking.%Get(0)
 	if $isobject(top) {
-		do out.%Push({"area":"suppliers", "headline":("Call "_top.name_" first"), "detail":(top.inTransitAtRisk_" shipment(s) on the road are past their committed day; on-time rate "_top.onTimePct_"%, recent late rate "_top.recentLatePct_"%.")})
+		set ask = "", iter = brief.suppliers.atRisk.%GetIterator()
+		while (ask = "") && iter.%GetNext(, .a) {
+			set:a.supplierId=top.supplierId ask = " Start with shipment "_$extract(a.shipmentId, 1, 8)_" ("_a.items_"), committed "_a.committed_", ETA "_a.eta_"."
+		}
+		do out.%Push({"area":"suppliers", "headline":("Call "_top.name_" first"), "detail":(top.inTransitAtRisk_" shipment(s) on the road are past their committed day; on-time rate "_top.onTimePct_"%, late rate in the last 14 days "_top.recentLatePct_"%."_ask)})
 	}
 	set picks = brief.lots.picks, soonest = ""
 	set iter = picks.%GetIterator()

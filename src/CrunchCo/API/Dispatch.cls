@@ -30,7 +30,8 @@ ClassMethod Health() As %Status
 
 ClassMethod Brief() As %Status
 {
-	quit ..Reply(##class(CrunchCo.Brief).Build($get(%request.Data("asOf", 1))))
+	// the cubes and KPIs are built for the configured asOf, so the brief uses it too
+	quit ..Reply(##class(CrunchCo.Brief).Build())
 }
 
 /// GET /lots/next?item=PART003&asOf=2026-12-11&minDays=21  (or /lots/next/PART003)

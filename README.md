@@ -6,7 +6,7 @@
 
 ## Try it in two minutes
 
-Requirements: Docker with Compose v2 (Docker Desktop on macOS or Windows, Docker Engine on Linux), `git`, `curl`, about 6 GB of free disk for the images, ports `52773`, `1972` and `8090` free. Tested on macOS (Apple Silicon, arm64 image). The SCO image is multi-arch (amd64 and arm64). On Windows run the commands in a WSL2 shell. On Linux, `sudo` is only needed if your user is not in the `docker` group (then prefix `./setup.sh` with `sudo`).
+Requirements: Docker with Compose v2 (Docker Desktop on macOS or Windows, Docker Engine on Linux), `git`, `curl`, about 6 GB of free disk for the images, ports `52773` and `8090` free on localhost (the containers publish only to 127.0.0.1). Tested on macOS (Apple Silicon, arm64 image). The SCO image is multi-arch (amd64 and arm64). On Windows run the commands in a WSL2 shell. On Linux, `sudo` is only needed if your user is not in the `docker` group (then prefix `./setup.sh` with `sudo`).
 
 ```bash
 git clone https://github.com/NL-Hackerton/crunchco-monday-brief.git
@@ -42,6 +42,7 @@ Other commands:
 ./setup.sh --live    # ingest real weather for the warehouse from https://api.open-meteo.com instead of the offline stand-in
 ./setup.sh --down    # stop and remove the containers
 docker compose exec -T sco iris session IRIS -U SC '##class(CrunchCo.Tests.LotsTest).Run()'   # unit tests of the lot rule
+docker compose exec -T sco iris session IRIS -U SC '##class(CrunchCo.Tests.KPITest).Run()'    # KPI values, humidity issue, brief
 ```
 
 ## What Sam sees on Monday morning
@@ -95,7 +96,7 @@ flowchart LR
 ## Data
 
 - The contest dataset is **not** stored in this repository. `setup.sh` downloads the 17 CSVs from a pinned commit (`90f15b9`) of the official [sc-developer-contest-setup](https://github.com/isc-chlangle/sc-developer-contest-setup) repository and loads them with SCO's own loader (`SC.Core.Util.DataLoader`). The contest `BOM.csv` has headers and `YES/NO` booleans that loader rejects; an Embedded Python step rewrites it first, so all 17 files load.
-- **Own dataset** (`weather-mock/server.py`): an hourly outdoor weather series for the warehouse with a winter storm from 12 Dec 18:00 to 14 Dec 12:00, and indoor humidity readings for four warehouse zones (dock doors, bulk racking, packing line, chocolate cool room) derived from it. The container answers the same JSON as the Open-Meteo forecast API, so the pipeline runs offline and gives the same result for every reviewer. `./setup.sh --live` switches the Business Service to the real API (weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0).
+- **Own dataset** (`weather-mock/server.py`): an hourly outdoor weather series for the warehouse with a winter storm from 12 Dec 18:00 to 14 Dec 12:00, and indoor humidity readings for four warehouse zones (dock doors, bulk racking, packing line, chocolate cool room) derived from it. The container answers the same JSON as the Open-Meteo forecast API, so the pipeline runs offline and gives the same result for every reviewer. `./setup.sh --live` switches the Business Service to the real API (weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0); the pipeline is the same, only the base URL changes. The stand-in is the default because the contest data is a snapshot of 11 December 2026: real weather for the week you run the setup would not line up with it, and a reviewer without internet access would get no data. With `--live` the humidity issue is raised only if the real forecast reaches the warning threshold.
 
 ## Bonus Table
 
@@ -124,8 +125,9 @@ weather-mock/               offline Open-Meteo compatible weather + zone sensors
 ## Notes
 
 - The web application `/crunchco` and `/crunchco/api` are unauthenticated so the demo opens without a login. This is a local development instance of SCO Community Edition; do not expose it to the internet as is.
+- IPM: the package is not published to the IPM registry. IPM 0.9.2, 0.10.10 and 0.10.11 fail to install on the SCO Community Edition 2026.1-1.7.3 image (`Object open failed because 'Name' key value of 'zpm' was not found`), so `setup.sh` compiles the classes with `$system.OBJ.LoadDir` instead and the IPM bonus is not claimed.
 - Known SCO behaviours this app works around: percentage KPI values from the SCO API are rounded up, so the brief computes them from the raw numerator and denominator with one decimal; KPI descriptions are kept under 128 characters so issue KPIs raise issues.
-- Built for the [InterSystems Programming Contest: Holiday Rush Supply Chain](https://community.intersystems.com/post/intersystems-programming-contest-holiday-rush-supply-chain). The Web Gateway configuration in `webgateway/` comes from [sco-community-setup-example](https://github.com/intersystems-community/sco-community-setup-example) (MIT). AI coding assistants were used during development.
+- Built for the [InterSystems Programming Contest: Holiday Rush Supply Chain](https://community.intersystems.com/post/intersystems-programming-contest-holiday-rush-supply-chain). The Web Gateway configuration in `webgateway/` comes from [sco-community-setup-example](https://github.com/intersystems-community/sco-community-setup-example) (MIT). AI coding assistants were used during development; the problem framing (three decisions for one Monday morning), the date rules and the storm scenario are the author's choices and are documented above so they can be challenged.
 
 ## License
 

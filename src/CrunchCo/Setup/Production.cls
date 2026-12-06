@@ -11,13 +11,16 @@ ClassMethod Install(baseUrl As %String = "") As %Status
 {
 	set prod = ##class(Ens.Config.Production).%OpenId(..#PRODUCTION)
 	quit:'$isobject(prod) $$$ERROR($$$GeneralError, "SCO production "_..#PRODUCTION_" not found")
-	do ..AddItem(prod, "CrunchCo.Humidity.IngestProcess", "CrunchCo.Humidity.IngestProcess", 1, 2)
+	do ..AddItem(prod, "CrunchCo.Humidity.IngestProcess", "CrunchCo.Humidity.IngestProcess", 1, 1)
 	do ..AddItem(prod, "CrunchCo.Humidity.AlertProcess", "CrunchCo.Humidity.AlertProcess", 1, 1)
 	set svc = ..AddItem(prod, ..#SERVICE, ..#SERVICE, 1, 1)
 	// poll once an hour; the first poll runs when the host starts
 	do ..SetSetting(svc, "Adapter", "CallInterval", 3600)
 	do:baseUrl'="" ..SetSetting(svc, "Host", "BaseUrl", baseUrl)
 	set sc = prod.%Save()
+	quit:$$$ISERR(sc) sc
+	// keep the class definition in step so a recompile of the production keeps the items
+	set sc = prod.SaveToClass()
 	quit:$$$ISERR(sc) sc
 	quit ##class(Ens.Director).UpdateProduction(30, 1)
 }

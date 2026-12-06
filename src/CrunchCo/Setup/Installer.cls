@@ -155,7 +155,9 @@ ClassMethod Check() As %Integer
 	&sql(SELECT COUNT(*) INTO :hrs FROM CrunchCo_Data.WeatherReading)
 	&sql(SELECT COUNT(*) INTO :hi FROM SC_Data.Issue WHERE triggerObjectId = 'CrunchCoHumidityPeak72h' AND status = 'open')
 	set peak = ##class(CrunchCo.Humidity.Alerts).PeakNext72h()
-	set failures = failures + ..Line("task3 humidity", (hrs>0)&&(hi>0), hrs_" hourly readings, peak "_peak_"% RH, "_hi_" open humidity issue(s)")
+	do ##class(CrunchCo.Humidity.Alerts).Thresholds(, .warn)
+	// with live weather a dry week legitimately raises no issue
+	set failures = failures + ..Line("task3 humidity", (hrs>0)&&((hi>0)||(peak<warn)), hrs_" hourly readings, peak "_peak_"% RH (warning at "_warn_"%), "_hi_" open humidity issue(s)")
 	&sql(SELECT COUNT(*) INTO :issues FROM SC_Data.Issue WHERE status = 'open')
 	set brief = ##class(CrunchCo.Brief).Build()
 	set failures = failures + ..Line("task4 dashboard", brief.decisions.%Size()=3, brief.kpis.%Size()_" KPIs, "_issues_" open SCO issues, brief ready")

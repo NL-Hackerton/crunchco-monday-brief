@@ -36,11 +36,11 @@ function renderSuppliers(s) {
     <tr class="${i === 0 ? "flag" : ""}"><td>${esc(r.name)}</td>
     <td class="num">${fmt(r.onTimePct, 1)}%</td>
     <td class="num">${fmt(r.recentLatePct, 1)}%</td>
-    <td class="num">${r.inTransitAtRisk}</td>
+    <td class="num">${esc(r.inTransitAtRisk)}</td>
     <td class="num">${fmt(r.leadTimeMedian)} / ${fmt(r.leadTimeP90)} d</td></tr>`).join("");
   $("atrisk-count").textContent = `(${s.atRisk.length})`;
   $("atrisk").querySelector("tbody").innerHTML = s.atRisk.map((a) => `
-    <tr><td>${esc(a.supplier)}</td><td>${esc(a.items)}</td><td class="nw">${esc(a.committed)}</td><td class="nw">${esc(a.eta)}</td><td class="num">${a.daysLate}</td></tr>`).join("");
+    <tr><td>${esc(a.supplier)}</td><td>${esc(a.items)}</td><td class="nw">${esc(a.committed)}</td><td class="nw">${esc(a.eta)}</td><td class="num">${esc(a.daysLate)}</td></tr>`).join("");
 }
 
 function renderLots(lots, asOf) {
@@ -50,14 +50,14 @@ function renderLots(lots, asOf) {
     .map((p) => `<tr><td>${esc(p.itemName)} <span class="hint">${esc(p.item)}</span></td>
       <td>${p.lot ? esc(p.lot.lotId.slice(0, 8)) : "<em>none shippable</em>"}</td>
       <td class="nw">${p.lot ? esc(String(p.lot.expirationDate).slice(0, 10)) : "\u2013"}</td>
-      <td class="num">${p.lot ? p.lot.daysLeft : "\u2013"}</td>
+      <td class="num">${p.lot ? esc(p.lot.daysLeft) : "\u2013"}</td>
       <td class="num">${fmt(blocked[p.item] || 0)}</td></tr>`).join("");
   const sel = $("lot-item");
   sel.innerHTML = lots.picks.map((p) => `<option value="${esc(p.item)}">${esc(p.item)} \u00b7 ${esc(p.itemName)}</option>`).join("");
   $("lot-asof").value = asOf;
   $("risk").querySelector("tbody").innerHTML = lots.risk.map((r) => `
     <tr><td>${esc(r.itemName)}</td><td>${esc(r.lotId.slice(0, 8))}</td><td class="nw">${esc(r.expirationDate)}</td>
-    <td class="num">${r.daysLeft}</td><td class="num">${fmt(r.quantity)}</td></tr>`).join("");
+    <td class="num">${esc(r.daysLeft)}</td><td class="num">${fmt(r.quantity)}</td></tr>`).join("");
 }
 
 async function lookupLot(ev) {
@@ -67,7 +67,7 @@ async function lookupLot(ev) {
   const box = $("lot-result");
   if (body.lot) {
     box.className = "lot-result";
-    box.innerHTML = `Pack lot <strong>${esc(body.lot.lotId)}</strong> of ${esc(body.itemName)}: ${fmt(body.lot.quantity)} units, expires <strong>${esc(String(body.lot.expirationDate).slice(0, 10))}</strong> (${body.lot.daysLeft} days after ${esc(body.asOf)}). Skipped ${body.skipped.length} lot(s) that are expired or expire before ${esc(body.cutoff)}.`;
+    box.innerHTML = `Pack lot <strong>${esc(body.lot.lotId)}</strong> of ${esc(body.itemName)}: ${fmt(body.lot.quantity)} units, expires <strong>${esc(String(body.lot.expirationDate).slice(0, 10))}</strong> (${esc(body.lot.daysLeft)} days after ${esc(body.asOf)}). Skipped ${esc(body.skipped.length)} lot(s) that are expired or expire before ${esc(body.cutoff)}.`;
   } else {
     box.className = "lot-result none";
     box.textContent = body.error ? body.error : `No shippable lot of ${body.itemName || body.item}: all ${body.skipped?.length ?? 0} lot(s) in stock are expired or expire before ${body.cutoff}.`;
@@ -77,8 +77,8 @@ async function lookupLot(ev) {
 function renderHumidity(h) {
   const zone = h.zones?.[0];
   $("hum-summary").innerHTML = h.issue
-    ? `<div class="alert"><strong>SCO issue open:</strong> ${esc(h.issue.description)}. Damp from ${esc(h.issue.data.from)} to ${esc(h.issue.data.to)} (${h.issue.data.hours} h at or above ${h.warn}% RH). ${h.issue.data.sensitiveLots} humidity-sensitive lots in the building.${zone ? ` Walk <strong>${esc(zone.name)}</strong> first.` : ""}</div>`
-    : `<div class="calm">Peak ${fmt(h.peak)}% RH in the next 72 hours, below the ${h.warn}% warning threshold.</div>`;
+    ? `<div class="alert"><strong>SCO issue open:</strong> ${esc(h.issue.description)}. Damp from ${esc(h.issue.data.from)} to ${esc(h.issue.data.to)} (${esc(h.issue.data.hours)} h at or above ${esc(h.warn)}% RH). ${esc(h.issue.data.sensitiveLots)} humidity-sensitive lots in the building.${zone ? ` Walk <strong>${esc(zone.name)}</strong> first.` : ""}</div>`
+    : `<div class="calm">Peak ${fmt(h.peak)}% RH in the next 72 hours, below the ${esc(h.warn)}% warning threshold.</div>`;
   $("hum-zones").innerHTML = h.zones?.length ? `<div class="zones">${h.zones.map((z) => `<div class="zone">${esc(z.name)}: <strong>${fmt(z.peakRH, 1)}%</strong> indoor peak</div>`).join("")}</div>` : "";
   drawChart(h);
   const live = h.source && h.source.indexOf("mock") < 0;
@@ -96,9 +96,9 @@ function drawChart(h) {
   const days = pts.map((p, i) => [p.t.slice(5, 10), i]).filter(([, i]) => pts[i].t.slice(11, 13) === "00");
   svg.innerHTML = `
     ${[0, 25, 50, 75, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2ded4"/><text x="4" y="${y(v) + 4}" font-size="10" fill="#5f6b76">${v}%</text>`).join("")}
-    <line x1="${L}" x2="${W - R}" y1="${y(h.warn)}" y2="${y(h.warn)}" stroke="#b83232" stroke-dasharray="4 3"/>
-    <text x="${W - R - 4}" y="${y(h.warn) - 4}" font-size="10" text-anchor="end" fill="#b83232">warning ${h.warn}%</text>
-    <line x1="${L}" x2="${W - R}" y1="${y(h.watch)}" y2="${y(h.watch)}" stroke="#b7791f" stroke-dasharray="2 3"/>
+    <line x1="${L}" x2="${W - R}" y1="${y(Number(h.warn))}" y2="${y(Number(h.warn))}" stroke="#b83232" stroke-dasharray="4 3"/>
+    <text x="${W - R - 4}" y="${y(Number(h.warn)) - 4}" font-size="10" text-anchor="end" fill="#b83232">warning ${Number(h.warn)}%</text>
+    <line x1="${L}" x2="${W - R}" y1="${y(Number(h.watch))}" y2="${y(Number(h.watch))}" stroke="#b7791f" stroke-dasharray="2 3"/>
     <path d="${line}" fill="none" stroke="#1d5f8a" stroke-width="2"/>
     ${days.map(([d, i]) => `<text x="${x(i)}" y="${H - 8}" font-size="10" fill="#5f6b76" text-anchor="middle">${d}</text>`).join("")}`;
 }

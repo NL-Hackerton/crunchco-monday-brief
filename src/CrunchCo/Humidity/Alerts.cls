@@ -20,8 +20,10 @@ ClassMethod Evaluate(locationId As %String, Output result As %DynamicObject) As 
 	set result.from = from, result.to = to, result.hoursAbove = hours
 	if (result.peak '= "") && (result.peak >= warn) && (from '= "") {
 		set sc = ..RaiseIssue(locationId, result)
+		quit:$$$ISERR(sc) sc
 	}
-	quit sc
+	// a spell that is no longer in the forecast window (or a different spell) is closed
+	quit ..CloseOtherIssues(locationId, result.issueUid)
 }
 
 /// KPI thresholds as stored in the SCO KPI definition (falls back to config).
@@ -94,6 +96,23 @@ ClassMethod RaiseIssue(locationId As %String, result As %DynamicObject) As %Stat
 	set issue.issueData = data.%ToJSON()
 	set:issue.status="" issue.status = "open"
 	quit issue.%Save()
+}
+
+ClassMethod CloseOtherIssues(locationId As %String, keepUid As %String) As %Status
+{
+	set sc = $$$OK
+	set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT ID FROM SC_Data.Issue WHERE triggerObjectId = ? AND impactedObjectId = ? AND status = 'open' AND uid <> ?", ..#KPI, locationId, keepUid)
+	while rs.%Next() {
+		set issue = ##class(SC.Data.Issue).%OpenId(rs.ID)
+		continue:'$isobject(issue)
+		set issue.status = "closed"
+		set issue.closeTime = $zdatetime($horolog, 3)
+		set issue.resolutionType = "noLongerValid"
+		set issue.resolutionNote = "Humidity forecast is back below the KPI warning threshold"
+		set sc = issue.%Save()
+		quit:$$$ISERR(sc)
+	}
+	quit sc
 }
 
 /// Humidity-sensitive stock (cookies, chocolate, candy canes, ...) in the warehouse.

@@ -26,16 +26,19 @@ echo "== 1/4 Starting containers (first run pulls ~2 GB of images)"
 docker compose up -d
 
 echo "== 2/4 Waiting for Supply Chain Orchestrator"
-for i in $(seq 1 90); do
-  if docker compose exec -T sco iris qlist 2>/dev/null | grep -q running; then break; fi
+ready=""
+for i in $(seq 1 120); do
+  if printf 'write "READY",!\nhalt\n' | iris SC 2>/dev/null | grep -q READY; then ready=1; break; fi
   sleep 2
 done
-# The image ships with expired default passwords; unexpire them so the
-# Management Portal and the SCO REST APIs accept superuser / SYS.
-printf 'do ##class(Security.Users).UnExpireUserPasswords("*")\nhalt\n' | iris %SYS >/dev/null
+[ -n "$ready" ] || { echo "SCO did not accept logins within 4 minutes; see: docker compose logs sco"; exit 1; }
+# The image ships with expired default passwords; unexpire the two accounts the
+# demo uses (SuperUser for the portal and SCO APIs, CSPSystem for the Web Gateway).
+printf 'for u="SuperUser","CSPSystem" { do ##class(Security.Users).UnExpireUserPasswords(u) }\nhalt\n' | iris %SYS >/dev/null
 
 echo "== 3/4 Compiling the CrunchCo classes into namespace SC"
-printf 'set sc=$system.OBJ.LoadDir("/home/irisowner/crunchco/src","ck-d",.err,1) write "COMPILE ",$select(sc:"OK",1:"ERROR "_$system.Status.GetErrorText(sc)),!\nhalt\n' | iris SC | grep COMPILE
+printf 'set sc=$system.OBJ.LoadDir("/home/irisowner/crunchco/src","ck-d",.err,1) write "COMPILE ",$select(sc:"OK",1:"ERROR "_$system.Status.GetErrorText(sc)),!\nhalt\n' | iris SC | grep COMPILE | tee .data/compile.log
+grep -q "COMPILE OK" .data/compile.log || { echo "Compilation failed; see the line above."; exit 1; }
 
 echo "== 4/4 Installing (downloads the contest dataset, builds cubes, KPIs, issues, humidity pipeline, dashboard)"
 printf 'set sc=##class(CrunchCo.Setup.Installer).Run("","%s")\nhalt\n' "$WEATHER_URL" | iris SC | tee .data/install.log | grep -E "CHECK|ERROR|FAILED" || true

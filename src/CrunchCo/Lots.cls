@@ -14,6 +14,7 @@ ClassMethod Next(item As %String, asOf As %String = "", minDays As %Integer = ""
 	set:site="" site = ##class(CrunchCo.Config).#WAREHOUSE
 	set asOfH = $zdateh(asOf, 3, , , , , , , "")
 	if asOfH = "" quit {"error":"asOf must be YYYY-MM-DD", "asOf":(asOf)}
+	if (minDays '? 1.3N) quit {"error":"minDays must be a whole number of days (0-999)", "minDays":(minDays)}
 	set cutoffH = asOfH + minDays
 	set out = {"item":(item), "itemName":(##class(CrunchCo.Cube.Fn).ProductName(item)), "site":(site), "asOf":(asOf), "minDays":(+minDays), "cutoff":($zdate(cutoffH, 3)), "lot":null, "skipped":[]}
 	set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT uid, lotNumber, quantity, expirationDate FROM SC_Data.ProductInventory WHERE productId = ? AND siteLocationId = ? AND quantity > 0 ORDER BY expirationDate, quantity DESC", item, site)

@@ -4,8 +4,6 @@ services:
   sco:
     image: containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
     hostname: sco
-    ports:
-      - "1972:1972"
     volumes:
       - ./:/home/irisowner/crunchco:ro
     depends_on:
@@ -16,7 +14,7 @@ services:
     init: true
     hostname: webgateway
     ports:
-      - "52773:80"
+      - "127.0.0.1:52773:80"
     environment:
       - ISC_DATA_DIRECTORY=/webgateway-shared/durable
       - ISC_CSP_CONF_FILE=/webgateway-shared/CSP.conf
@@ -37,4 +35,4 @@ services:
     volumes:
       - ./weather-mock/server.py:/srv/server.py:ro
     ports:
-      - "8090:8080"
+      - "127.0.0.1:8090:8080"
