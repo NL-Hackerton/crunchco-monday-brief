@@ -5,6 +5,7 @@
 #   ./setup.sh --down      stop and remove the containers
 # Needs: Docker with Compose v2 (Docker Desktop on macOS/Windows, Docker Engine on Linux), git, curl.
 # No sudo is needed when your user can run `docker` (Linux: member of the docker group).
+# Ports: CRUNCHCO_WEB_PORT (default 52773) and CRUNCHCO_WEATHER_PORT (default 8090), both bound to 127.0.0.1.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -47,11 +48,11 @@ if grep -q "CHECK: OK" .data/install.log; then
   cat <<EOF
 
 Done. Open:
-  Monday Morning Brief   http://localhost:52773/crunchco/index.html
-  Next-lot API           http://localhost:52773/crunchco/api/lots/next?item=PART003
-  IRIS BI dashboard      http://localhost:52773/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=CrunchCo/Warehouse%20Monday%20Morning.dashboard
-  SCO KPI API            http://localhost:52773/api/SC/scbi/v1/kpi/values/CrunchCoSupplierOnTime   (superuser / SYS)
-  Management Portal      http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen?\$NAMESPACE=SC   (superuser / SYS)
+  Monday Morning Brief   http://localhost:${CRUNCHCO_WEB_PORT:-52773}/crunchco/index.html
+  Next-lot API           http://localhost:${CRUNCHCO_WEB_PORT:-52773}/crunchco/api/lots/next?item=PART003
+  IRIS BI dashboard      http://localhost:${CRUNCHCO_WEB_PORT:-52773}/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=CrunchCo/Warehouse%20Monday%20Morning.dashboard
+  SCO KPI API            http://localhost:${CRUNCHCO_WEB_PORT:-52773}/api/SC/scbi/v1/kpi/values/CrunchCoSupplierOnTime   (superuser / SYS)
+  Management Portal      http://localhost:${CRUNCHCO_WEB_PORT:-52773}/csp/sys/%25CSP.Portal.Home.zen?\$NAMESPACE=SC   (superuser / SYS)
 EOF
 else
   echo "Setup did not finish; see app/.data/install.log"

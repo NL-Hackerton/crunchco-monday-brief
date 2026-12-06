@@ -41,7 +41,7 @@ function renderSuppliers(s, callFirst) {
   $("atrisk-count").textContent = `(${s.atRisk.length})`;
   $("atrisk").querySelector("tbody").innerHTML = s.atRisk.map((a) => `
     <tr><td>${esc(a.supplier)}</td><td>${esc(a.items)}</td><td class="nw">${esc(a.committed)}</td><td class="nw">${esc(a.eta)}</td><td class="num">${esc(a.daysLate)}</td>
-    <td>${a.issueUid ? `<button type="button" class="small" data-issue="${esc(a.issueUid)}" data-comment="Chased ${esc(a.supplier)} about shipment ${esc(a.shipmentId.slice(0, 8))}">Chased</button>` : "<span class=\"hint\">closed</span>"}</td></tr>`).join("");
+    <td>${a.issueUid ? `<button type="button" class="small" data-issue="${esc(a.issueUid)}" data-comment="Chased ${esc(a.supplier)} about shipment ${esc(a.shipmentId.slice(0, 8))}">Chased</button>` : "<span class=\"hint\">no open issue</span>"}</td></tr>`).join("");
 }
 
 function renderLots(lots, asOf) {

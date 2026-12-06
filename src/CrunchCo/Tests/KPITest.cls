@@ -34,6 +34,30 @@ Method TestHumidityIssueIsIdempotent()
 	do $$$AssertEquals(n, 1, "exactly one open humidity issue")
 }
 
+/// Closing from the brief uses SCO Issue Management; a humidity spell that was
+/// auto-closed (noLongerValid) opens again, one closed by Sam stays closed.
+Method TestIssueLifecycle()
+{
+	set sc = ##class(CrunchCo.Humidity.Alerts).Evaluate("LOC-WARE-001", .r)
+	set uid = r.issueUid
+	do $$$AssertNotEquals(uid, "")
+	set issue = ##class(SC.Data.Issue).uidIndexOpen(uid)
+	set issue.status = "closed", issue.resolutionType = "noLongerValid"
+	do issue.%Save()
+	do ##class(CrunchCo.Humidity.Alerts).Evaluate("LOC-WARE-001", .r)
+	set issue = ##class(SC.Data.Issue).uidIndexOpen(uid)
+	do $$$AssertEquals(issue.status, "open", "auto-closed spell reopens")
+	new %request, %response
+	set %request = ##class(%CSP.Request).%New(), %response = ##class(%CSP.Response).%New()
+	do ##class(SC.Core.API.KPI.IssueApiImpl).CloseIssue(uid, {"comment":"checked by test"}, .code)
+	do ##class(CrunchCo.Humidity.Alerts).Evaluate("LOC-WARE-001", .r)
+	set issue = ##class(SC.Data.Issue).uidIndexOpen(uid)
+	do $$$AssertEquals(issue.status, "closed", "an issue closed by Sam stays closed")
+	// leave the demo as setup.sh left it
+	set issue.status = "open", issue.resolutionType = "", issue.resolutionNote = ""
+	do $$$AssertStatusOK(issue.%Save())
+}
+
 Method TestBriefDecisions()
 {
 	set b = ##class(CrunchCo.Brief).Build()

@@ -6,7 +6,7 @@
 
 ## Try it in two minutes
 
-Requirements: Docker with Compose v2 (Docker Desktop on macOS or Windows, Docker Engine on Linux), `git`, `curl`, about 6 GB of free disk for the images, ports `52773` and `8090` free on localhost (the containers publish only to 127.0.0.1). Tested on macOS (Apple Silicon, arm64 image). The SCO image is multi-arch (amd64 and arm64). On Windows run the commands in a WSL2 shell. On Linux, `sudo` is only needed if your user is not in the `docker` group (then prefix `./setup.sh` with `sudo`).
+Requirements: Docker with Compose v2 (Docker Desktop on macOS or Windows, Docker Engine on Linux), `git`, `curl`, about 6 GB of free disk for the images, ports `52773` and `8090` free on localhost (the containers publish only to 127.0.0.1; if they are taken, run `CRUNCHCO_WEB_PORT=52780 CRUNCHCO_WEATHER_PORT=8091 ./setup.sh` and use that web port in the URLs below). Tested on macOS (Apple Silicon, arm64 image). The SCO image is multi-arch (amd64 and arm64). On Windows run the commands in a WSL2 shell. On Linux, `sudo` is only needed if your user is not in the `docker` group (then prefix `./setup.sh` with `sudo`).
 
 ```bash
 git clone https://github.com/NL-Hackerton/crunchco-monday-brief.git
@@ -131,6 +131,8 @@ weather-mock/               offline Open-Meteo compatible weather + zone sensors
 
 - The web application `/crunchco` and `/crunchco/api` are unauthenticated so the demo opens without a login. This is a local development instance of SCO Community Edition; do not expose it to the internet as is.
 - IPM: the package is not published to the IPM registry. IPM 0.9.2, 0.10.10 and 0.10.11 fail to install on the SCO Community Edition 2026.1-1.7.3 image (`Object open failed because 'Name' key value of 'zpm' was not found`), so `setup.sh` compiles the classes with `$system.OBJ.LoadDir` instead and the IPM bonus is not claimed.
+- Closing an issue from the brief is final for that record: SCO's issue KPIs do not raise a new issue for a record whose issue was closed (reported as sco-bug-reports#9), and the humidity alert keeps a spell closed once Sam has closed it. Spells that SCO closed itself because they left the forecast window open again when they come back.
+- On Linux the Web Gateway writes its runtime files to `webgateway/durable/` as root; `./setup.sh --down` removes the containers, and `sudo rm -rf webgateway/durable` cleans that folder if you delete the clone.
 - Known SCO behaviours this app works around: percentage KPI values from the SCO API are rounded up, so the brief computes them from the raw numerator and denominator with one decimal; KPI descriptions are kept under 128 characters so issue KPIs raise issues.
 - Built for the [InterSystems Programming Contest: Holiday Rush Supply Chain](https://community.intersystems.com/post/intersystems-programming-contest-holiday-rush-supply-chain). The Web Gateway configuration in `webgateway/` comes from [sco-community-setup-example](https://github.com/intersystems-community/sco-community-setup-example) (MIT). AI coding assistants were used during development; the problem framing (three decisions for one Monday morning), the date rules and the storm scenario are the author's choices and are documented above so they can be challenged.
 
