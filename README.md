@@ -105,6 +105,7 @@ flowchart LR
 | Build Your Own Dataset | 3 | `weather-mock/server.py`: hourly warehouse weather with a storm scenario, and indoor humidity readings for four warehouse zones, loaded into `CrunchCo.Data.WeatherReading` and `CrunchCo.Data.ZoneReading` and used by the humidity KPI, the SCO issue and the brief |
 | Embedded Python | 3 | `src/CrunchCo/Analytics/SupplierStats.cls`: supplier lead time (median, p90), late rates and the call-first ranking; `PrepareBOM` rewrites the contest BOM file for the SCO loader |
 | Docker Container Usage | 2 | `docker-compose.yml` (SCO Community Edition 2026.1-1.7.3, Web Gateway, weather stand-in) and `setup.sh` |
+| Find a Bug in Supply Chain Orchestrator | 3 | [sco-bug-reports#33](https://github.com/intersystems-community/sco-bug-reports/issues/33) IPM cannot be installed on the SCO CE image; [sco-bug-reports#34](https://github.com/intersystems-community/sco-bug-reports/issues/34) IRIS BI pages of the SC namespace answer 403 because `/csp/sc` has analytics disabled (this app enables it during setup) |
 
 ## Project layout
 
