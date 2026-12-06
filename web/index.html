@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrunchCo &middot; Monday Morning Brief</title>
+<link rel="stylesheet" href="brief.css?v=2">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>CrunchCo &middot; Monday Morning Brief</h1>
+    <p class="sub">Harrisburg distribution center &middot; data snapshot <strong id="asof">&hellip;</strong> &middot; built on InterSystems Supply Chain Orchestrator</p>
+  </div>
+  <nav>
+    <a id="dash-link" href="/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=CrunchCo/Warehouse%20Monday%20Morning.dashboard" target="_blank" rel="noopener">BI dashboard</a>
+    <a href="/csp/sc/EnsPortal.ProductionConfig.zen?PRODUCTION=SC.Core.BP.SCDefaultProduction" target="_blank" rel="noopener">Humidity pipeline</a>
+    <a href="/crunchco/api/brief" target="_blank" rel="noopener">Brief JSON</a>
+  </nav>
+</header>
+
+<main>
+  <section aria-labelledby="decisions-h">
+    <h2 id="decisions-h">Today's three decisions</h2>
+    <div class="decisions" id="decisions"><p class="muted">Loading the brief&hellip;</p></div>
+  </section>
+
+  <section aria-labelledby="kpi-h">
+    <h2 id="kpi-h">Business KPIs <span class="hint">(SCO KPI definitions, evaluated on the snapshot)</span></h2>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="sup-h">
+      <h2 id="sup-h">1 &middot; Who to call: supplier on-time delivery</h2>
+      <table id="suppliers"><thead><tr><th>Supplier</th><th class="num">On-time</th><th class="num">Late, last 14 days</th><th class="num">On the road, late</th><th class="num">Lead time p50 / p90</th></tr></thead><tbody></tbody></table>
+      <h3>Shipments past their committed day <span class="hint" id="atrisk-count"></span></h3>
+      <div class="scroll"><table id="atrisk"><thead><tr><th>Supplier</th><th>Items</th><th>Committed</th><th>ETA</th><th class="num">Days late</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="panel" aria-labelledby="lot-h">
+      <h2 id="lot-h">2 &middot; What to pack first: next shippable lot</h2>
+      <form id="lot-form" class="lot-form">
+        <label>Item <select id="lot-item"></select></label>
+        <label>Ship date <input id="lot-asof" type="date"></label>
+        <label>Min. shelf life (days) <input id="lot-min" type="number" min="0" max="365" value="21"></label>
+        <button type="submit">Find lot</button>
+      </form>
+      <div id="lot-result" class="lot-result" aria-live="polite"></div>
+      <h3>Pick list <span class="hint">oldest good stock first</span></h3>
+      <div class="scroll"><table id="picks"><thead><tr><th>Item</th><th>Next lot</th><th>Expires</th><th class="num">Days left</th><th class="num">Blocked qty</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="panel" aria-labelledby="hum-h">
+      <h2 id="hum-h">3 &middot; Where to check: humidity, next 72 hours</h2>
+      <div id="hum-summary"></div>
+      <svg id="hum-chart" viewBox="0 0 600 200" role="img" aria-label="Hourly relative humidity for the next 72 hours"></svg>
+      <div id="hum-zones"></div>
+      <h3>Sensitive lots with the least life left <span class="hint">pack these before the damp spell</span></h3>
+      <div class="scroll"><table id="risk"><thead><tr><th>Item</th><th>Lot</th><th>Expires</th><th class="num">Days left</th><th class="num">Qty</th></tr></thead><tbody></tbody></table></div>
+      <p class="actions"><button id="hum-refresh" type="button">Re-run weather ingest</button> <span id="hum-source" class="hint"></span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="sales-h">
+      <h2 id="sales-h">4 &middot; Store orders and revenue</h2>
+      <h3>Late store orders by store</h3>
+      <div id="late-stores" class="bars"></div>
+      <h3>Revenue by gift basket</h3>
+      <div id="revenue" class="bars"></div>
+      <h3>Open SCO issues</h3>
+      <div id="issues" class="bars"></div>
+    </section>
+  </div>
+</main>
+<footer>
+  <p>CrunchCo Monday Morning Brief &middot; open source (MIT) &middot; weather: <span id="weather-credit">offline stand-in with the Open-Meteo JSON shape</span></p>
+</footer>
+<script src="brief.js?v=2"></script>
+</body>
+</html>
