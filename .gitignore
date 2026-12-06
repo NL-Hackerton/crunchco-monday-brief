@@ -1,0 +1,4 @@
+.data/
+webgateway/durable/
+*.log
+__pycache__/
